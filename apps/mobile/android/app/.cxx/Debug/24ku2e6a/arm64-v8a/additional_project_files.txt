@@ -1,0 +1,14 @@
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\ComponentDescriptors.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\EventEmitters.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\Props.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\ShadowNodes.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\States.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\react\renderer\components\rnasyncstorage\rnasyncstorageJSI-generated.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\rnasyncstorage_autolinked_build\CMakeFiles\react_codegen_rnasyncstorage.dir\rnasyncstorage-generated.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\RNVectorIconsSpec-generated.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\ComponentDescriptors.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\EventEmitters.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\Props.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\RNVectorIconsSpecJSI-generated.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\ShadowNodes.cpp.o
+C:\dev\Efrat\apps\mobile\android\app\.cxx\Debug\24ku2e6a\arm64-v8a\RNVectorIconsSpec_autolinked_build\CMakeFiles\react_codegen_RNVectorIconsSpec.dir\react\renderer\components\RNVectorIconsSpec\States.cpp.o

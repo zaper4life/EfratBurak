@@ -1,0 +1,1 @@
+C:\dev\Efrat\apps\mobile\android\app\build\intermediates\cxx\Debug\24ku2e6a\obj\arm64-v8a

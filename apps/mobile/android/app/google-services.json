@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "584044452927",
+    "project_id": "efrat-6a482",
+    "storage_bucket": "efrat-6a482.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:584044452927:android:8466eada82a5f0a5c86c8a",
+        "android_client_info": {
+          "package_name": "com.burak.efrat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7rsQFUzbvR5ORTbbPLsqa8-qX6P_OuIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
