@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'admin';
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // users collection
+    match /users/{uid} {
+      allow read: if isAuthenticated() && (isAdmin() || isOwner(uid));
+      allow create, update, delete: if isAdmin();
+      // Allow patient to update their own FCM token only
+      allow update: if isOwner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken']);
+    }
+
+    // patients collection — patientId equals the Firebase Auth uid
+    match /patients/{patientId} {
+      allow read: if isAdmin() || isOwner(patientId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // exercise library — all authenticated users can read; only admins write
+    match /exercises/{exerciseId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // programs — same as exercises
+    match /programs/{programId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // assignments — patients read their own; only admins write
+    match /assignments/{assignmentId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // completions — patients can create their own only; no update or delete
+    match /completions/{completionId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.patientId == request.auth.uid &&
+        request.resource.data.keys().hasAll(['patientId', 'assignmentId', 'exerciseId', 'completedAt', 'date']);
+      allow update, delete: if isAdmin();
+    }
+
+    // messages — both parties read; creator writes; receiver can update (mark read)
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.senderId == request.auth.uid ||
+         resource.data.receiverId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.keys().hasAll(['senderId', 'receiverId', 'text', 'sentAt', 'senderRole']);
+      allow update: if isAuthenticated() &&
+        resource.data.receiverId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow delete: if isAdmin();
+    }
+
+    // exercise reminders — doc id is "{patientId}_{assignmentId}"
+    match /reminders/{reminderId} {
+      function isOwnReminderId() {
+        return reminderId.matches('^' + request.auth.uid + '_.+');
+      }
+
+      // resource is null when the document does not exist yet (get / listener)
+      allow read: if isAdmin() ||
+        (isAuthenticated() && (
+          (resource == null && isOwnReminderId()) ||
+          (resource != null && resource.data.patientId == request.auth.uid)
+        ));
+      allow create: if isAuthenticated() &&
+        isOwnReminderId() &&
+        reminderId == request.resource.data.patientId + '_' + request.resource.data.assignmentId &&
+        request.resource.data.patientId == request.auth.uid &&
+        request.resource.data.keys().hasAll([
+          'patientId', 'assignmentId', 'exerciseId', 'exerciseName', 'startDate', 'time', 'enabled'
+        ]);
+      allow update: if isAdmin() ||
+        (isAuthenticated() &&
+          resource.data.patientId == request.auth.uid &&
+          request.resource.data.patientId == request.auth.uid);
+      allow delete: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+    }
+
+    // notifications — recipient reads and marks read; Cloud Functions (Admin SDK) write
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() &&
+        resource.data.recipientId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.recipientId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      allow create, delete: if isAdmin();
+    }
+  }
+}

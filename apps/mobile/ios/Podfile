@@ -1,0 +1,151 @@
+# Resolve react_native_pods.rb with node to allow for hoisting
+require Pod::Executable.execute_command('node', ['-p',
+  'require.resolve(
+    "react-native/scripts/react_native_pods.rb",
+    {paths: [process.argv[1]]},
+  )', __dir__]).strip
+
+platform :ios, min_ios_version_supported
+prepare_react_native_project!
+
+# @react-native-firebase requires static frameworks on iOS
+use_frameworks! :linkage => :static
+$RNFirebaseAsStaticFramework = true
+
+linkage = ENV['USE_FRAMEWORKS']
+if linkage != nil
+  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+  use_frameworks! :linkage => linkage.to_sym
+end
+
+target 'Efrat' do
+  config = use_native_modules!
+  # Hoisted monorepo react-native (relative path; absolute paths break use_react_native!).
+  react_native_path = '../../../node_modules/react-native'
+
+  use_react_native!(
+    :path => react_native_path,
+    # An absolute path to your application root.
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+
+  target 'EfratTests' do
+    inherit! :complete
+    # Pods for testing
+  end
+
+  post_install do |installer|
+    # https://github.com/facebook/react-native/blob/main/packages/react-native/scripts/react_native_pods.rb#L197-L202
+    react_native_post_install(
+      installer,
+      File.expand_path(react_native_path, __dir__),
+      :mac_catalyst_enabled => false,
+      # :ccache_enabled => true
+    )
+
+    # pnpm symlinks + use_frameworks! :static produce copy phases with invalid dstPath.
+    installer.pods_project.targets.each do |target|
+      target.build_phases.delete_if do |phase|
+        phase.is_a?(Xcodeproj::Project::Object::PBXCopyFilesBuildPhase) &&
+          phase.dst_path.to_s.include?('node_modules')
+      end
+    end
+
+    # use_frameworks! :static: React pod frameworks omit nested headers (react/debug/*).
+    react_native_root = File.expand_path(react_native_path, __dir__)
+    react_common = "#{react_native_root}/ReactCommon"
+    yoga_root = "#{react_common}/yoga"
+    react_nativemodule_core = "#{react_common}/react/nativemodule/core"
+    react_nativemodule_ios = "#{react_nativemodule_core}/platform/ios"
+    react_runtime_ios = "#{react_common}/react/runtime/platform/ios"
+    extra_react_headers = [
+      react_common,
+      react_nativemodule_core,
+      react_nativemodule_ios,
+      react_runtime_ios,
+      yoga_root,
+    ]
+    react_native_abs_path = File.expand_path(react_native_path, __dir__)
+
+    # Static frameworks do not populate Pods/Headers for React-Core, but
+    # source-level React Native headers still include peers as <React/...>.
+    react_private_headers = File.join(installer.sandbox.root.to_s, 'Headers/Private/React-Core/React')
+    FileUtils.mkdir_p(react_private_headers)
+    Dir.glob("#{react_native_abs_path}/React/**/*.h").each do |header|
+      link_path = File.join(react_private_headers, File.basename(header))
+      FileUtils.ln_sf(header, link_path)
+    end
+
+    # use_frameworks! :static also omits Pods/Headers/Private/Yoga/yoga/,
+    # which is referenced by React-Core's RCTConvert.h via <yoga/Yoga.h>.
+    yoga_private_dir = File.join(installer.sandbox.root.to_s, 'Headers/Private/Yoga')
+    FileUtils.mkdir_p(yoga_private_dir)
+    FileUtils.ln_sf("#{yoga_root}/yoga", File.join(yoga_private_dir, 'yoga'))
+
+    # RCTBridgeModule.h uses <RCTDeprecation/RCTDeprecation.h> which resolves
+    # via the React-Core private header search path (not a built framework).
+    rct_deprecation_dir = File.join(installer.sandbox.root.to_s, 'Headers/Private/React-Core/RCTDeprecation')
+    FileUtils.mkdir_p(rct_deprecation_dir)
+    rct_deprecation_src = "#{react_native_abs_path}/ReactApple/Libraries/RCTFoundation/RCTDeprecation/Exported/RCTDeprecation.h"
+    FileUtils.ln_sf(rct_deprecation_src, File.join(rct_deprecation_dir, 'RCTDeprecation.h'))
+
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        build_config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+        # react_native_post_install incorrectly prepends ${PODS_ROOT}/../ to the
+        # absolute path in monorepo layouts; override with the real absolute path.
+        build_config.build_settings['REACT_NATIVE_PATH'] = react_native_abs_path
+        build_config.build_settings['HEADER_SEARCH_PATHS'] ||= '$(inherited)'
+        extra_react_headers.each do |header_path|
+          build_config.build_settings['HEADER_SEARCH_PATHS'] << " \"#{header_path}\""
+        end
+
+        if target.name == 'RNScreens'
+          rnscreens_headers = '"$(PODS_TARGET_SRCROOT)/common/cpp/react/renderer/components/rnscreens"'
+          build_config.build_settings['HEADER_SEARCH_PATHS'] << " #{rnscreens_headers}" unless build_config.build_settings['HEADER_SEARCH_PATHS'].include?(rnscreens_headers)
+        end
+      end
+    end
+  end
+end
+
+post_integrate do |installer|
+  react_native_abs_path = File.expand_path('../../../node_modules/react-native', __dir__)
+  app_delegate_headers = "#{react_native_abs_path}/Libraries/AppDelegate"
+
+  # Firebase pod source headers — needed before static frameworks are compiled
+  # in a clean Archive build. Only FirebaseCore is unconditionally imported by
+  # Firebase.h; the rest are __has_include-guarded so they are optional.
+  pods_root = installer.sandbox.root.to_s
+  firebase_source_headers = [
+    "#{pods_root}/FirebaseCore/FirebaseCore/Sources/Public",
+  ]
+
+  extra_entries = ([app_delegate_headers] + firebase_source_headers).map { |p| "\"#{p}\"" }
+
+  # AppDelegate.h imports RCTAppDelegate before the static framework headers
+  # exist in clean builds, so point the app target at React Native's source.
+  installer.aggregate_targets.each do |aggregate_target|
+    user_project = aggregate_target.user_project
+    next unless user_project
+
+    user_project.native_targets.each do |native_target|
+      next unless native_target.name == 'Efrat'
+
+      native_target.build_configurations.each do |build_config|
+        build_config.build_settings['REACT_NATIVE_PATH'] = react_native_abs_path
+
+        header_search_paths = build_config.build_settings['HEADER_SEARCH_PATHS']
+        header_search_paths = ['$(inherited)'] if header_search_paths.nil?
+        header_search_paths = [header_search_paths] if header_search_paths.is_a?(String)
+
+        extra_entries.each do |entry|
+          header_search_paths << entry unless header_search_paths.include?(entry)
+        end
+        build_config.build_settings['HEADER_SEARCH_PATHS'] = header_search_paths
+      end
+    end
+
+    user_project.save
+  end
+end
