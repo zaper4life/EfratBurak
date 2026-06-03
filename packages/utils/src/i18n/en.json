@@ -1,0 +1,145 @@
+{
+  "auth": {
+    "welcomeBack": "Welcome back",
+    "loginSubtitle": "Sign in to continue",
+    "email": "Email",
+    "password": "Password",
+    "loginButton": "Sign in",
+    "logout": "Sign out",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "passwordChanged": "Password changed successfully"
+  },
+  "common": {
+    "active": "Active",
+    "cancel": "Cancel",
+    "close": "Close",
+    "filter": "Filter",
+    "inactive": "Inactive",
+    "loading": "Loading...",
+    "save": "Save"
+  },
+  "errors": {
+    "loginFailed": "The login details are incorrect",
+    "unknownError": "Something went wrong. Please try again."
+  },
+  "dashboard": {
+    "totalPatients": "Total patients",
+    "activePatients": "Active patients",
+    "inactivePatients": "Inactive patients",
+    "completedToday": "Completed today",
+    "completedThisWeek": "Completed this week",
+    "weeklyOverview": "Weekly overview"
+  },
+  "home": {
+    "goodMorning": "Good morning",
+    "goodAfternoon": "Good afternoon",
+    "goodEvening": "Good evening",
+    "todayExercises": "Today's exercises",
+    "noExercisesToday": "No exercises today"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "patients": "Patients",
+    "home": "Home",
+    "exercises": "Exercise library",
+    "progress": "Progress",
+    "messages": "Messages",
+    "settings": "Settings"
+  },
+  "patients": {
+    "title": "Patients",
+    "newPatient": "New patient",
+    "createPatient": "Create patient",
+    "searchPlaceholder": "Search patients...",
+    "filterAll": "All",
+    "filterActive": "Active",
+    "filterInactive": "Inactive",
+    "noPatients": "No patients to show",
+    "name": "Name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "phone": "Phone",
+    "status": "Status",
+    "lastActivity": "Last activity",
+    "dateOfBirth": "Date of birth",
+    "address": "Address",
+    "city": "City",
+    "injuryNotes": "Injury notes",
+    "personalInfo": "Personal info",
+    "assignments": "Assignments",
+    "completionHistory": "Completion history",
+    "setPassword": "Set password"
+  },
+  "exercises": {
+    "title": "Exercise library",
+    "newExercise": "New exercise",
+    "searchPlaceholder": "Search exercises...",
+    "noExercises": "No exercises to show",
+    "deleteConfirm": "Delete this exercise?",
+    "name": "Exercise name",
+    "description": "Description",
+    "category": "Category",
+    "difficulty": "Difficulty",
+    "sets": "Sets",
+    "reps": "Reps",
+    "duration": "Duration",
+    "rest": "Rest",
+    "video": "Video",
+    "uploadVideo": "Upload video",
+    "images": "Images",
+    "instructions": "Instructions",
+    "painLevel": "Pain or discomfort level",
+    "safetyNotes": "Safety notes",
+    "redFlags": "Red flags",
+    "faq": "FAQ",
+    "question": "Question",
+    "answer": "Answer",
+    "categories": {
+      "strength": "Strength",
+      "flexibility": "Flexibility",
+      "balance": "Balance",
+      "cardio": "Cardio",
+      "rehabilitation": "Rehabilitation",
+      "posture": "Posture",
+      "breathing": "Breathing",
+      "other": "Other"
+    },
+    "difficulties": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    }
+  },
+  "assignments": {
+    "assign": "Assign exercise",
+    "confirmDelete": "Remove this exercise from the patient?",
+    "noAssignments": "No assignments",
+    "remove": "Remove exercise",
+    "day": "Program day",
+    "dayRule": "To add a later day, the previous day must have at least one exercise."
+  },
+  "progress": {
+    "title": "Progress",
+    "streak": "Streak",
+    "noProgress": "No progress data yet",
+    "completionRate": "Completion rate",
+    "weekly": "Weekly progress"
+  },
+  "completions": {
+    "noCompletions": "No completions to show"
+  },
+  "messages": {
+    "title": "Messages",
+    "noConversations": "No conversations yet",
+    "noMessages": "No messages yet",
+    "placeholder": "Write a message..."
+  },
+  "settings": {
+    "language": "Language",
+    "hebrew": "Hebrew",
+    "english": "English"
+  }
+}

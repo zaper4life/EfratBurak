@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
@@ -48,9 +48,20 @@ export function MessagesScreen() {
 
   function handleSend() {
     if (!therapistId || !text.trim()) return;
-    sendMessage({ receiverId: therapistId, text: text.trim() });
-    setText('');
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 150);
+    const messageText = text.trim();
+    sendMessage(
+      { receiverId: therapistId, text: messageText },
+      {
+        onSuccess: () => {
+          setText('');
+          setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 150);
+        },
+        onError: (err) => {
+          const msg = err instanceof Error ? err.message : 'לא ניתן לשלוח הודעה';
+          Alert.alert('שגיאה', msg);
+        },
+      }
+    );
   }
 
   if (!therapistId && messages.length === 0) {
@@ -68,8 +79,8 @@ export function MessagesScreen() {
     <SafeScreen edges={['top']}>
       <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>שיחה עם המטפל</Text>

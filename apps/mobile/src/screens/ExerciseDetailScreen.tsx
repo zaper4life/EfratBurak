@@ -7,8 +7,9 @@ import Video from 'react-native-video';
 import firestore from '@react-native-firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
+import { getAssignmentDayProgress, useMyAssignments } from '@/hooks/useAssignments';
 import { useMarkComplete, useMyCompletions } from '@/hooks/useCompletions';
-import { COLLECTIONS, toDateString } from '@efrat/utils';
+import { COLLECTIONS } from '@efrat/utils';
 import { ExerciseReminderSection } from '@/components/ExerciseReminderSection';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
@@ -88,12 +89,11 @@ export function ExerciseDetailScreen({ route }: Props) {
   });
 
   const { data: completions = [] } = useMyCompletions(user?.uid);
+  const { data: assignments = [] } = useMyAssignments(user?.uid);
   const { mutate: markComplete, isPending: isCompleting } = useMarkComplete(user?.uid);
 
-  const today = toDateString(new Date());
-  const isCompletedToday = completions.some(
-    (c) => c.assignmentId === assignmentId && c.date === today
-  );
+  const { completedAssignmentIds } = getAssignmentDayProgress(assignments, completions);
+  const isCompleted = completedAssignmentIds.has(assignmentId);
 
   if (isLoading) {
     return (
@@ -200,8 +200,8 @@ export function ExerciseDetailScreen({ route }: Props) {
       {/* Complete button */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.completeBtn, isCompletedToday && styles.completeBtnDone]}
-          disabled={isCompletedToday || isCompleting}
+          style={[styles.completeBtn, isCompleted && styles.completeBtnDone]}
+          disabled={isCompleted || isCompleting}
           onPress={() => {
             Alert.alert('סימון כהושלם', 'האם השלמת את התרגיל?', [
               { text: 'ביטול', style: 'cancel' },
@@ -216,7 +216,7 @@ export function ExerciseDetailScreen({ route }: Props) {
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.completeBtnText}>
-              {isCompletedToday ? '✓ הושלם היום' : 'סמן כהושלם'}
+              {isCompleted ? '✓ הושלם' : 'סמן כהושלם'}
             </Text>
           )}
         </TouchableOpacity>

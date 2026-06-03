@@ -7,14 +7,15 @@ import { useTranslation } from 'react-i18next';
 import firestore from '@react-native-firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
-import { useTodayAssignments } from '@/hooks/useAssignments';
+import { getAssignmentDayProgress, useMyAssignments } from '@/hooks/useAssignments';
 import { useMyCompletions, useWeeklyChartData } from '@/hooks/useCompletions';
-import { calculateStreak, toDateString } from '@efrat/utils';
+import { calculateStreak } from '@efrat/utils';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 import type { ExerciseWithId } from '@efrat/types';
 import { COLLECTIONS } from '@efrat/utils';
 import { SafeScreen } from '@/components/SafeScreen';
+import { ExerciseMediaIcon } from '@/components/ExerciseMediaIcon';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -37,14 +38,15 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const navigation = useNavigation<Nav>();
-  const todayAssignments = useTodayAssignments(user?.uid);
+  const { data: allAssignments = [] } = useMyAssignments(user?.uid);
   const { data: completions = [] } = useMyCompletions(user?.uid);
   const qc = useQueryClient();
 
-  const today = toDateString(new Date());
-  const completedToday = new Set(
-    completions.filter((c) => c.date === today).map((c) => c.assignmentId)
-  );
+  const {
+    visibleAssignments: todayAssignments,
+    completedAssignmentIds,
+    currentDay: currentAssignmentDay,
+  } = getAssignmentDayProgress(allAssignments, completions);
 
   const streak = calculateStreak(completions);
 
@@ -73,7 +75,7 @@ export function HomeScreen() {
     staleTime: Infinity,
   });
 
-  const completedCount = todayAssignments.filter((a) => completedToday.has(a.id)).length;
+  const completedCount = todayAssignments.filter((a) => completedAssignmentIds.has(a.id)).length;
 
   return (
     <SafeScreen>
@@ -94,7 +96,9 @@ export function HomeScreen() {
                 <Text style={styles.statLabel}>{t('progress.streak')}</Text>
               </View>
             </View>
-            <Text style={styles.sectionTitle}>{t('home.todayExercises')}</Text>
+            <Text style={styles.sectionTitle}>
+              {t('home.todayExercises')}{currentAssignmentDay ? ` · Day ${currentAssignmentDay}` : ''}
+            </Text>
           </View>
         }
         ListEmptyComponent={
@@ -104,7 +108,7 @@ export function HomeScreen() {
         }
         renderItem={({ item: assignment }) => {
           const exercise = exerciseMap[assignment.exerciseId ?? ''];
-          const isDone = completedToday.has(assignment.id);
+          const isDone = completedAssignmentIds.has(assignment.id);
           return (
             <TouchableOpacity
               style={[styles.exerciseCard, isDone && styles.exerciseCardDone]}
@@ -126,9 +130,7 @@ export function HomeScreen() {
                     {exercise?.category ? ` · ${exercise.category}` : ''}
                   </Text>
                 </View>
-                <View style={[styles.statusDot, isDone && styles.statusDotDone]}>
-                  <Text style={styles.statusDotText}>{isDone ? '✓' : '→'}</Text>
-                </View>
+                <ExerciseMediaIcon exercise={exercise} isDone={isDone} />
               </View>
             </TouchableOpacity>
           );
@@ -164,12 +166,6 @@ const styles = StyleSheet.create({
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: 15, fontWeight: '600', color: '#111827', textAlign: 'right' },
   exerciseMeta: { fontSize: 12, color: '#6b7280', marginTop: 3, textAlign: 'right' },
-  statusDot: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: '#e5e7eb',
-    alignItems: 'center', justifyContent: 'center', marginStart: 12,
-  },
-  statusDotDone: { backgroundColor: '#22c55e' },
-  statusDotText: { fontSize: 16, color: '#fff' },
   emptyContainer: { flex: 1, alignItems: 'center', paddingVertical: 40 },
   emptyText: { fontSize: 14, color: '#9ca3af', textAlign: 'center' },
 });

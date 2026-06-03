@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus, Send, Trash2, KeyRound, Bell } from 'lucide-react';
@@ -12,10 +12,28 @@ import { useConversation, useSendMessage } from '@/hooks/useMessages';
 import { useExercises } from '@/hooks/useExercises';
 import { usePatientReminders } from '@/hooks/useReminders';
 import { formatDate, formatDateTime, cn } from '@/lib/utils';
-import { getLast7Days, todayString } from '@efrat/utils';
-import type { CreateAssignmentInput } from '@efrat/types';
+import { ASSIGNMENT_DAYS, getLast7Days, todayString } from '@efrat/utils';
+import type { AssignmentDay, AssignmentWithId, CreateAssignmentInput } from '@efrat/types';
 
 type Tab = 'info' | 'assignments' | 'progress' | 'messages';
+
+function getAssignmentDay(assignment: AssignmentWithId): AssignmentDay {
+  return assignment.assignmentDay ?? 'A';
+}
+
+function getAllowedAssignmentDays(assignments: AssignmentWithId[]): AssignmentDay[] {
+  const existing = new Set(assignments.map(getAssignmentDay));
+  const allowed: AssignmentDay[] = ['A'];
+
+  for (let i = 1; i < ASSIGNMENT_DAYS.length; i += 1) {
+    const previousDay = ASSIGNMENT_DAYS[i - 1];
+    const currentDay = ASSIGNMENT_DAYS[i];
+    if (!existing.has(previousDay)) break;
+    allowed.push(currentDay);
+  }
+
+  return allowed;
+}
 
 export function PatientDetailPage() {
   const { t } = useTranslation();
@@ -24,6 +42,7 @@ export function PatientDetailPage() {
   const [messageText, setMessageText] = useState('');
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [assignmentDay, setAssignmentDay] = useState<AssignmentDay>('A');
 
   const { data: patient } = usePatient(id);
   const { data: assignments = [] } = usePatientAssignments(id);
@@ -34,6 +53,13 @@ export function PatientDetailPage() {
   const { mutate: sendMessage, isPending: isSending } = useSendMessage();
   const { mutate: createAssignment } = useCreateAssignment();
   const { mutate: deleteAssignment, isPending: isDeletingAssignment } = useDeleteAssignment();
+  const allowedAssignmentDays = getAllowedAssignmentDays(assignments);
+
+  useEffect(() => {
+    if (!allowedAssignmentDays.includes(assignmentDay)) {
+      setAssignmentDay(allowedAssignmentDays[0]);
+    }
+  }, [allowedAssignmentDays.join(','), assignmentDay]);
 
   // Weekly chart data
   const last7 = getLast7Days();
@@ -52,10 +78,12 @@ export function PatientDetailPage() {
 
   function handleAssignExercise(exerciseId: string) {
     if (!id) return;
+    const day = allowedAssignmentDays.includes(assignmentDay) ? assignmentDay : allowedAssignmentDays[0];
     const input: CreateAssignmentInput = {
       patientId: id,
       type: 'exercise',
       exerciseId,
+      assignmentDay: day,
       startDate: todayString(),
     };
     createAssignment(input);
@@ -216,10 +244,16 @@ export function PatientDetailPage() {
               <div className="space-y-2">
                 {assignments.map((a) => {
                   const exercise = exercises.find((e) => e.id === a.exerciseId);
+                  const day = getAssignmentDay(a);
                   return (
                     <div key={a.id} className="bg-white rounded-xl p-4 border border-gray-100 flex items-center justify-between">
                       <div>
-                        <p className="font-medium text-gray-900">{exercise?.name ?? a.exerciseId}</p>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold" dir="ltr">
+                            Day {day}
+                          </span>
+                          <p className="font-medium text-gray-900">{exercise?.name ?? a.exerciseId}</p>
+                        </div>
                         <p className="text-xs text-gray-500">
                           {a.customSets ?? exercise?.defaultSets} סטים × {a.customReps ?? exercise?.defaultReps} חזרות
                           {a.therapistNotes && ` · ${a.therapistNotes}`}
@@ -338,6 +372,26 @@ export function PatientDetailPage() {
               <button onClick={() => setShowAssignModal(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
             <div className="p-4 space-y-2">
+              <div className="mb-3">
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  {t('assignments.day')}
+                </label>
+                <select
+                  value={assignmentDay}
+                  onChange={(e) => setAssignmentDay(e.target.value as AssignmentDay)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  dir="ltr"
+                >
+                  {ASSIGNMENT_DAYS.map((day) => (
+                    <option key={day} value={day} disabled={!allowedAssignmentDays.includes(day)}>
+                      Day {day}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-gray-500">
+                  {t('assignments.dayRule')}
+                </p>
+              </div>
               {exercises.map((ex) => (
                 <button
                   key={ex.id}

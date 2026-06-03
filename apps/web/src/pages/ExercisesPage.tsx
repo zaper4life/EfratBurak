@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search, Pencil, Trash2, Play, X } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Play, X, Image as ImageIcon } from 'lucide-react';
 import { useExercises, useDeleteExercise } from '@/hooks/useExercises';
 import { cn } from '@/lib/utils';
 import type { ExerciseWithId } from '@efrat/types';
@@ -25,24 +25,45 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 function ExerciseCard({ exercise, onDelete, onPlay }: { exercise: ExerciseWithId; onDelete: () => void; onPlay: (url: string) => void }) {
   const { t } = useTranslation();
+  const imageUrl = exercise.imageUrls?.find(Boolean);
+
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
       {/* Thumbnail / placeholder */}
-      <div className="h-36 bg-gradient-to-br from-blue-50 to-teal-50 flex items-center justify-center relative">
+      <div className="h-36 bg-gray-100 flex items-center justify-center relative overflow-hidden">
         {exercise.videoUrl ? (
-          <button
-            type="button"
-            onClick={() => onPlay(exercise.videoUrl!)}
-            className="group absolute inset-0 flex items-center justify-center"
-            title={t('exercises.video')}
-          >
-            <span className="w-14 h-14 rounded-full bg-white/80 group-hover:bg-white shadow-md flex items-center justify-center transition-colors">
-              <Play className="w-7 h-7 text-blue-600 fill-blue-600" />
-            </span>
-          </button>
+          <>
+            <video
+              src={exercise.videoUrl}
+              preload="metadata"
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover bg-gray-900"
+            />
+            <div className="absolute inset-0 bg-black/10" />
+            <button
+              type="button"
+              onClick={() => onPlay(exercise.videoUrl!)}
+              className="group absolute inset-0 flex items-center justify-center"
+              title={t('exercises.video')}
+            >
+              <span className="w-14 h-14 rounded-full bg-white/90 group-hover:bg-white shadow-md flex items-center justify-center transition-colors">
+                <Play className="w-7 h-7 text-blue-600 fill-blue-600" />
+              </span>
+            </button>
+          </>
+        ) : imageUrl ? (
+          <img
+            src={imageUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
         ) : (
-          <div className="text-4xl font-bold text-blue-200">
-            {exercise.name.charAt(0)}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-slate-50 to-teal-50 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-full bg-white/80 shadow-sm flex items-center justify-center">
+              <ImageIcon className="w-7 h-7 text-blue-300" />
+            </div>
           </div>
         )}
       </div>

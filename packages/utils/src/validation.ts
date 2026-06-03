@@ -59,6 +59,7 @@ export const createAssignmentSchema = z.object({
   customDurationSeconds: z.number().int().min(0).optional(),
   customRestSeconds: z.number().int().min(0).optional(),
   therapistNotes: z.string().optional(),
+  assignmentDay: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
   scheduledDays: z.array(
     z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'])
   ).optional(),

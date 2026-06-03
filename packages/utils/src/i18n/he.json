@@ -1,0 +1,145 @@
+{
+  "auth": {
+    "welcomeBack": "ברוכים הבאים",
+    "loginSubtitle": "התחברו כדי להמשיך",
+    "email": "אימייל",
+    "password": "סיסמה",
+    "loginButton": "התחברות",
+    "logout": "יציאה",
+    "changePassword": "שינוי סיסמה",
+    "newPassword": "סיסמה חדשה",
+    "confirmPassword": "אימות סיסמה",
+    "passwordChanged": "הסיסמה עודכנה בהצלחה"
+  },
+  "common": {
+    "active": "פעיל",
+    "cancel": "ביטול",
+    "close": "סגור",
+    "filter": "סינון",
+    "inactive": "לא פעיל",
+    "loading": "טוען...",
+    "save": "שמירה"
+  },
+  "errors": {
+    "loginFailed": "פרטי ההתחברות שגויים",
+    "unknownError": "אירעה שגיאה. אנא נסו שוב."
+  },
+  "dashboard": {
+    "totalPatients": "סה״כ מטופלים",
+    "activePatients": "מטופלים פעילים",
+    "inactivePatients": "מטופלים לא פעילים",
+    "completedToday": "הושלמו היום",
+    "completedThisWeek": "הושלמו השבוע",
+    "weeklyOverview": "סקירה שבועית"
+  },
+  "home": {
+    "goodMorning": "בוקר טוב",
+    "goodAfternoon": "צהריים טובים",
+    "goodEvening": "ערב טוב",
+    "todayExercises": "התרגילים של היום",
+    "noExercisesToday": "אין תרגילים להיום"
+  },
+  "nav": {
+    "dashboard": "לוח בקרה",
+    "patients": "מטופלים",
+    "home": "בית",
+    "exercises": "ספריית תרגילים",
+    "progress": "התקדמות",
+    "messages": "הודעות",
+    "settings": "הגדרות"
+  },
+  "patients": {
+    "title": "מטופלים",
+    "newPatient": "מטופל חדש",
+    "createPatient": "יצירת מטופל",
+    "searchPlaceholder": "חיפוש מטופלים...",
+    "filterAll": "הכל",
+    "filterActive": "פעילים",
+    "filterInactive": "לא פעילים",
+    "noPatients": "אין מטופלים להצגה",
+    "name": "שם",
+    "firstName": "שם פרטי",
+    "lastName": "שם משפחה",
+    "email": "אימייל",
+    "phone": "טלפון",
+    "status": "סטטוס",
+    "lastActivity": "פעילות אחרונה",
+    "dateOfBirth": "תאריך לידה",
+    "address": "כתובת",
+    "city": "עיר",
+    "injuryNotes": "הערות פציעה",
+    "personalInfo": "פרטים אישיים",
+    "assignments": "תרגילים מוקצים",
+    "completionHistory": "היסטוריית השלמות",
+    "setPassword": "הגדר סיסמה"
+  },
+  "exercises": {
+    "title": "ספריית תרגילים",
+    "newExercise": "תרגיל חדש",
+    "searchPlaceholder": "חיפוש תרגילים...",
+    "noExercises": "אין תרגילים להצגה",
+    "deleteConfirm": "למחוק את התרגיל?",
+    "name": "שם התרגיל",
+    "description": "תיאור",
+    "category": "קטגוריה",
+    "difficulty": "רמת קושי",
+    "sets": "סטים",
+    "reps": "חזרות",
+    "duration": "משך",
+    "rest": "מנוחה",
+    "video": "וידאו",
+    "uploadVideo": "העלאת וידאו",
+    "images": "תמונות",
+    "instructions": "הוראות",
+    "painLevel": "רמת כאב או אי נוחות",
+    "safetyNotes": "הערות בטיחות",
+    "redFlags": "סימני אזהרה",
+    "faq": "שאלות נפוצות",
+    "question": "שאלה",
+    "answer": "תשובה",
+    "categories": {
+      "strength": "כוח",
+      "flexibility": "גמישות",
+      "balance": "שיווי משקל",
+      "cardio": "אירובי",
+      "rehabilitation": "שיקום",
+      "posture": "יציבה",
+      "breathing": "נשימה",
+      "other": "אחר"
+    },
+    "difficulties": {
+      "beginner": "מתחיל",
+      "intermediate": "בינוני",
+      "advanced": "מתקדם"
+    }
+  },
+  "assignments": {
+    "assign": "שיוך תרגיל",
+    "confirmDelete": "להסיר את התרגיל מהמטופל?",
+    "noAssignments": "אין תרגילים מוקצים",
+    "remove": "הסר תרגיל",
+    "day": "יום בתוכנית",
+    "dayRule": "כדי להוסיף יום מתקדם חייב להיות לפחות תרגיל ביום הקודם."
+  },
+  "progress": {
+    "title": "התקדמות",
+    "streak": "רצף",
+    "noProgress": "אין נתוני התקדמות עדיין",
+    "completionRate": "אחוז השלמה",
+    "weekly": "התקדמות שבועית"
+  },
+  "completions": {
+    "noCompletions": "אין השלמות להצגה"
+  },
+  "messages": {
+    "title": "הודעות",
+    "noConversations": "אין שיחות עדיין",
+    "noMessages": "אין הודעות עדיין",
+    "placeholder": "כתבו הודעה..."
+  },
+  "settings": {
+    "language": "שפה",
+    "hebrew": "עברית",
+    "english": "אנגלית"
+  }
+}

@@ -1,6 +1,7 @@
 export type AssignmentType = 'exercise' | 'program' | 'weekly' | 'monthly';
 
 export type DayOfWeek = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+export type AssignmentDay = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export interface AssignmentDocument {
   patientId: string;
@@ -12,6 +13,7 @@ export interface AssignmentDocument {
   customDurationSeconds?: number;
   customRestSeconds?: number;
   therapistNotes?: string;
+  assignmentDay?: AssignmentDay;
   scheduledDays?: DayOfWeek[];
   startDate: string; // YYYY-MM-DD
   endDate?: string;  // YYYY-MM-DD
@@ -34,6 +36,7 @@ export interface CreateAssignmentInput {
   customDurationSeconds?: number;
   customRestSeconds?: number;
   therapistNotes?: string;
+  assignmentDay?: AssignmentDay;
   scheduledDays?: DayOfWeek[];
   startDate: string;
   endDate?: string;

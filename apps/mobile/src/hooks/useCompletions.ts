@@ -1,20 +1,18 @@
 import { useEffect } from 'react';
-import firestore, { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
+import firestore, { FirebaseFirestoreTypes, serverTimestamp } from '@react-native-firebase/firestore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { COLLECTIONS, getWeekRange, getLast7Days, toDateString } from '@efrat/utils';
+import { COLLECTIONS, getLast7Days, toDateString } from '@efrat/utils';
 import type { CompletionWithId, DailyCompletionSummary } from '@efrat/types';
 import { mapQuerySnapshot } from './firestoreSnapshot';
 
 export function useMyCompletions(uid: string | undefined) {
   const qc = useQueryClient();
-  const { start } = getWeekRange();
 
   useEffect(() => {
     if (!uid) return;
     const unsub = firestore()
       .collection(COLLECTIONS.COMPLETIONS)
       .where('patientId', '==', uid)
-      .where('date', '>=', start)
       .onSnapshot((snap) => {
         const completions = mapQuerySnapshot(snap, undefined, (d: FirebaseFirestoreTypes.QueryDocumentSnapshot) => ({
           id: d.id,
@@ -25,7 +23,7 @@ export function useMyCompletions(uid: string | undefined) {
         mapQuerySnapshot(null, error, () => null);
       });
     return () => unsub();
-  }, [uid, qc, start]);
+  }, [uid, qc]);
 
   return useQuery<CompletionWithId[]>({
     queryKey: ['my_completions', uid],
@@ -52,7 +50,7 @@ export function useMarkComplete(uid: string | undefined) {
         patientId: uid,
         assignmentId,
         exerciseId,
-        completedAt: firestore.FieldValue.serverTimestamp(),
+        completedAt: serverTimestamp(),
         date: today,
       });
     },

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Upload, X, Plus, Trash2 } from 'lucide-react';
 import { useExercise, useCreateExercise, useUpdateExercise } from '@/hooks/useExercises';
 import { createExerciseSchema, type CreateExerciseInput } from '@efrat/utils';
+import type { ExerciseWithId } from '@efrat/types';
 import { uploadExerciseMedia } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,52 @@ function Field({ label, error, children }: { label: string; error?: string; chil
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
+}
+
+const emptyExerciseValues: CreateExerciseInput = {
+  name: '',
+  description: '',
+  category: 'other',
+  difficultyLevel: 'beginner',
+  videoUrl: '',
+  imageUrls: [],
+  muscleIllustrationUrl: '',
+  audioUrl: '',
+  instructions: [''],
+  commonMistakes: [],
+  faq: [],
+  redFlags: [],
+  whenToStop: [],
+  painDiscomfortLevel: 'No pain expected',
+  safetyNotes: '',
+  defaultSets: 3,
+  defaultReps: 10,
+  defaultDurationSeconds: 0,
+  defaultRestSeconds: 60,
+};
+
+function toExerciseFormValues(exercise: ExerciseWithId): CreateExerciseInput {
+  return {
+    name: exercise.name,
+    description: exercise.description,
+    category: exercise.category,
+    difficultyLevel: exercise.difficultyLevel,
+    videoUrl: exercise.videoUrl ?? '',
+    imageUrls: exercise.imageUrls ?? [],
+    muscleIllustrationUrl: exercise.muscleIllustrationUrl ?? '',
+    audioUrl: exercise.audioUrl ?? '',
+    instructions: exercise.instructions?.length ? exercise.instructions : [''],
+    commonMistakes: exercise.commonMistakes ?? [],
+    faq: exercise.faq ?? [],
+    redFlags: exercise.redFlags ?? [],
+    whenToStop: exercise.whenToStop ?? [],
+    painDiscomfortLevel: exercise.painDiscomfortLevel ?? 'No pain expected',
+    safetyNotes: exercise.safetyNotes ?? '',
+    defaultSets: exercise.defaultSets ?? 3,
+    defaultReps: exercise.defaultReps ?? 10,
+    defaultDurationSeconds: exercise.defaultDurationSeconds ?? 0,
+    defaultRestSeconds: exercise.defaultRestSeconds ?? 60,
+  };
 }
 
 export function ExerciseDetailPage() {
@@ -39,20 +86,10 @@ export function ExerciseDetailPage() {
   const {
     register, handleSubmit, control, setValue, watch,
     formState: { errors, isSubmitting },
+    reset,
   } = useForm<CreateExerciseInput>({
     resolver: zodResolver(createExerciseSchema),
-    defaultValues: exercise ?? {
-      imageUrls: [],
-      instructions: [''],
-      commonMistakes: [],
-      faq: [],
-      redFlags: [],
-      whenToStop: [],
-      defaultSets: 3,
-      defaultReps: 10,
-      defaultDurationSeconds: 0,
-      defaultRestSeconds: 60,
-    },
+    defaultValues: emptyExerciseValues,
   });
 
   const { fields: instructionFields, append: addInstruction, remove: removeInstruction } = useFieldArray({ control, name: 'instructions' as never });
@@ -61,6 +98,17 @@ export function ExerciseDetailPage() {
   const { fields: mistakeFields, append: addMistake, remove: removeMistake } = useFieldArray({ control, name: 'commonMistakes' as never });
 
   const exerciseId = isNew ? tempId.current : (id ?? '');
+
+  useEffect(() => {
+    if (isNew) {
+      reset(emptyExerciseValues);
+      return;
+    }
+
+    if (exercise) {
+      reset(toExerciseFormValues(exercise));
+    }
+  }, [exercise, isNew, reset]);
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

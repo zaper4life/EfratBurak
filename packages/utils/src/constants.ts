@@ -36,6 +36,8 @@ export const DAYS_OF_WEEK = [
   'saturday',
 ] as const;
 
+export const ASSIGNMENT_DAYS = ['A', 'B', 'C', 'D', 'E'] as const;
+
 export const ASSIGNMENT_TYPES = ['exercise', 'program', 'weekly', 'monthly'] as const;
 
 export const FIREBASE_PROJECT_ID = 'efrat-6a482';

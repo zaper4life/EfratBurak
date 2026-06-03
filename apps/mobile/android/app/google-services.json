@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "584044452927",
+    "project_id": "efrat-6a482",
+    "storage_bucket": "efrat-6a482.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:584044452927:android:8466eada82a5f0a5c86c8a",
+        "android_client_info": {
+          "package_name": "com.burak.efrat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "584044452927-shdjanlp89bajv711s4k5n3bnnfdgr7a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7rsQFUzbvR5ORTbbPLsqa8-qX6P_OuIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "584044452927-shdjanlp89bajv711s4k5n3bnnfdgr7a.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "584044452927-cuc8h2mn2dm5k4k5fdjq2apfkt2ch7nc.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.burak.efrat"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
 import { useMyCompletions, useWeeklyChartData } from '@/hooks/useCompletions';
 import { useMyAssignments } from '@/hooks/useAssignments';
-import { calculateStreak, toDateString } from '@efrat/utils';
+import { calculateStreak, getLast7Days, toDateString } from '@efrat/utils';
 import { SafeScreen } from '@/components/SafeScreen';
 
 function ProgressBar({ value, max, color = '#2563eb' }: { value: number; max: number; color?: string }) {
@@ -49,8 +49,9 @@ export function ProgressScreen() {
 
   const streak = calculateStreak(completions);
   const today = toDateString(new Date());
+  const last7 = new Set(getLast7Days());
   const completedToday = completions.filter((c) => c.date === today).length;
-  const totalThisWeek = completions.length;
+  const totalThisWeek = completions.filter((c) => last7.has(c.date)).length;
   const completionRate = assignments.length === 0 ? 0 : Math.round((totalThisWeek / (assignments.length * 7)) * 100);
 
   if (isLoading) {
