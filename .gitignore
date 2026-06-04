@@ -22,10 +22,14 @@ android/build/
 **/android/.gradle/
 **/android/build/
 **/android/app/build/
+**/android/app/.cxx/
 **/android/app/src/main/assets/index.android.bundle
 **/android/app/src/main/res/drawable-*/__node_modules_*
 *.ipa
 *.apk
+
+# Android keystore (keep debug.keystore out of VCS)
+debug.keystore
 
 # Xcode
 *.xcworkspace/xcuserdata/
@@ -54,3 +58,9 @@ pnpm-debug.log*
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Firebase Functions compiled output
+firebase/functions/lib/
+
+# TypeScript build info
+*.tsbuildinfo

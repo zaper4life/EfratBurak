@@ -1,11 +1,12 @@
 {
   "name": "@efrat/mobile",
-  "version": "0.0.1",
+  "version": "1.3.0",
   "private": true,
   "scripts": {
     "android": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:NoDefaultCurrentDirectoryInExePath=$null; react-native run-android\"",
     "android:no-packager": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:NoDefaultCurrentDirectoryInExePath=$null; react-native run-android --no-packager\"",
     "ios": "react-native run-ios",
+    "ios:device": "react-native run-ios --extra-params \"-allowProvisioningUpdates\"",
     "start": "react-native start",
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res"
   },

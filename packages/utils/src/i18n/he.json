@@ -6,6 +6,7 @@
     "password": "סיסמה",
     "loginButton": "התחברות",
     "logout": "יציאה",
+    "logoutConfirm": "האם אתה בטוח שברצונך להתנתק?",
     "changePassword": "שינוי סיסמה",
     "newPassword": "סיסמה חדשה",
     "confirmPassword": "אימות סיסמה",

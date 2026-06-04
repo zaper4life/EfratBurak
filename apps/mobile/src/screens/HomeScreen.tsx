@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator,
+  View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import auth from '@react-native-firebase/auth';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import firestore from '@react-native-firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
@@ -14,12 +16,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 import type { ExerciseWithId } from '@efrat/types';
 import { COLLECTIONS } from '@efrat/utils';
+import { queryClient } from '@/lib/queryClient';
 import { SafeScreen } from '@/components/SafeScreen';
 import { ExerciseMediaIcon } from '@/components/ExerciseMediaIcon';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-function Greeting() {
+function Greeting({ onLogout }: { onLogout: () => void }) {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const hour = new Date().getHours();
@@ -28,8 +31,20 @@ function Greeting() {
   const name = user?.displayName?.split(' ')[0] ?? '';
   return (
     <View style={styles.greetingCard}>
-      <Text style={styles.greetingText}>{greeting}{name ? `, ${name}` : ''} 👋</Text>
-      <Text style={styles.greetingSubtitle}>כאן תמצא את תרגילי היום שלך</Text>
+      <View style={styles.greetingRow}>
+        <View style={styles.greetingTextBlock}>
+          <Text style={styles.greetingText}>{greeting}{name ? `, ${name}` : ''} 👋</Text>
+          <Text style={styles.greetingSubtitle}>כאן תמצא את תרגילי היום שלך</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.logoutBtn}
+          onPress={onLogout}
+          accessibilityLabel={t('auth.logout')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Icon name="logout" size={22} color="#fff" />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -41,6 +56,28 @@ export function HomeScreen() {
   const { data: allAssignments = [] } = useMyAssignments(user?.uid);
   const { data: completions = [] } = useMyCompletions(user?.uid);
   const qc = useQueryClient();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  function handleLogoutPress() {
+    Alert.alert(t('auth.logout'), t('auth.logoutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('auth.logout'),
+        style: 'destructive',
+        onPress: async () => {
+          setIsLoggingOut(true);
+          try {
+            await auth().signOut();
+            queryClient.clear();
+          } catch {
+            Alert.alert('שגיאה', t('errors.unknownError'));
+          } finally {
+            setIsLoggingOut(false);
+          }
+        },
+      },
+    ]);
+  }
 
   const {
     visibleAssignments: todayAssignments,
@@ -79,12 +116,17 @@ export function HomeScreen() {
 
   return (
     <SafeScreen>
+      {isLoggingOut && (
+        <View style={styles.logoutOverlay}>
+          <ActivityIndicator size="large" color="#2563eb" />
+        </View>
+      )}
       <FlatList
         data={todayAssignments}
         keyExtractor={(a) => a.id}
         ListHeaderComponent={
           <View>
-            <Greeting />
+            <Greeting onLogout={handleLogoutPress} />
             {/* Stats row */}
             <View style={styles.statsRow}>
               <View style={styles.statCard}>
@@ -146,8 +188,22 @@ const styles = StyleSheet.create({
   greetingCard: {
     backgroundColor: '#2563eb', borderRadius: 16, padding: 20, marginBottom: 16,
   },
+  greetingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  greetingTextBlock: { flex: 1 },
   greetingText: { fontSize: 20, fontWeight: '700', color: '#fff', textAlign: 'right' },
   greetingSubtitle: { fontSize: 13, color: '#bfdbfe', marginTop: 4, textAlign: 'right' },
+  logoutBtn: {
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
+  logoutOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
   statCard: {
     flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 14, alignItems: 'center',

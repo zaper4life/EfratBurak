@@ -1,6 +1,5 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import Video from 'react-native-video';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { ExerciseWithId } from '@efrat/types';
 
@@ -24,15 +23,9 @@ export function ExerciseMediaIcon({ exercise, isDone = false, size = 44 }: Props
           resizeMode="contain"
         />
       ) : videoUrl ? (
-        <Video
-          source={{ uri: videoUrl }}
-          style={[styles.media, { width: mediaSize, height: mediaSize }]}
-          resizeMode="contain"
-          paused
-          muted
-          repeat={false}
-          controls={false}
-        />
+        <View style={[styles.media, styles.videoThumb, { width: mediaSize, height: mediaSize }]}>
+          <Icon name="play-circle-outline" size={Math.round(mediaSize * 0.55)} color="#2563eb" />
+        </View>
       ) : (
         <View style={styles.placeholder}>
           <Icon name="image-outline" size={Math.round(size * 0.48)} color="#93c5fd" />
@@ -58,6 +51,11 @@ const styles = StyleSheet.create({
   },
   media: {
     borderRadius: 6,
+  },
+  videoThumb: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eff6ff',
   },
   placeholder: {
     ...StyleSheet.absoluteFillObject,

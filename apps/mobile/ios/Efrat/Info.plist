@@ -31,6 +31,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_metro._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Efrat connects to the development server on your Mac while debugging.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>App fo Efrat</string>
 	<key>UIAppFonts</key>

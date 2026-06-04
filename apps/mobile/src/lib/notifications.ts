@@ -25,9 +25,3 @@ export async function registerFCMToken(uid: string): Promise<void> {
   }
 }
 
-export function setupBackgroundHandler() {
-  messaging().setBackgroundMessageHandler(async (remoteMessage) => {
-    console.log('Background FCM message:', remoteMessage);
-    // System tray notification is shown automatically by react-native-firebase
-  });
-}
