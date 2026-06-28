@@ -58,6 +58,7 @@ pnpm-debug.log*
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+scripts/service-account.json
 
 # Firebase Functions compiled output
 firebase/functions/lib/

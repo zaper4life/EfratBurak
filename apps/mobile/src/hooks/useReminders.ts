@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import firestore, { FirebaseFirestoreTypes, serverTimestamp } from '@react-native-firebase/firestore';
+import firestore, { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { COLLECTIONS, reminderDocId } from '@efrat/utils';
 import type { ExerciseReminderWithId, UpsertExerciseReminderInput } from '@efrat/types';
@@ -55,12 +55,13 @@ export function useUpsertExerciseReminder() {
           assignmentId: input.assignmentId,
           exerciseId: input.exerciseId,
           exerciseName: input.exerciseName,
+          kind: input.kind ?? 'exercise',
           startDate: input.startDate,
           time: input.time,
           repeatDaily: input.repeatDaily ?? true,
           enabled: input.enabled,
-          updatedAt: serverTimestamp(),
-          ...(cached == null ? { createdAt: serverTimestamp() } : {}),
+          updatedAt: firestore.FieldValue.serverTimestamp(),
+          ...(cached == null ? { createdAt: firestore.FieldValue.serverTimestamp() } : {}),
         },
         { merge: true }
       );

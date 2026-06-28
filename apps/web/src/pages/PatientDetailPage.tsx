@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Plus, Send, Trash2, KeyRound, Bell } from 'lucide-react';
+import { ArrowRight, Plus, Send, Trash2, KeyRound, Bell, Search, Save } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import { usePatient, useUpdatePatient, useSetPatientPassword } from '@/hooks/usePatients';
-import { usePatientAssignments, useCreateAssignment, useDeleteAssignment } from '@/hooks/useAssignments';
+import { usePatientAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment } from '@/hooks/useAssignments';
 import { usePatientCompletions } from '@/hooks/useCompletions';
 import { useConversation, useSendMessage } from '@/hooks/useMessages';
 import { useExercises } from '@/hooks/useExercises';
 import { usePatientReminders } from '@/hooks/useReminders';
 import { formatDate, formatDateTime, cn } from '@/lib/utils';
-import { ASSIGNMENT_DAYS, getLast7Days, todayString } from '@efrat/utils';
+import { ASSIGNMENT_DAYS, BODY_AREAS, DIFFICULTY_LEVELS, getLast7Days, todayString } from '@efrat/utils';
+import {
+  exerciseMatchesFilters,
+  exerciseRequiresEquipment,
+  getExerciseBodyAreas,
+  type BodyAreaFilter,
+  type DifficultyFilter,
+  type EquipmentFilter,
+} from '@/lib/exerciseFilters';
 import type { AssignmentDay, AssignmentWithId, CreateAssignmentInput } from '@efrat/types';
 
 type Tab = 'info' | 'assignments' | 'progress' | 'messages';
+type SetsRepsDraft = { sets: string; reps: string };
 
 function getAssignmentDay(assignment: AssignmentWithId): AssignmentDay {
   return assignment.assignmentDay ?? 'A';
@@ -43,6 +52,12 @@ export function PatientDetailPage() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [assignmentDay, setAssignmentDay] = useState<AssignmentDay>('A');
+  const [assignSearch, setAssignSearch] = useState('');
+  const [assignDifficultyFilter, setAssignDifficultyFilter] = useState<DifficultyFilter>('all');
+  const [assignBodyAreaFilter, setAssignBodyAreaFilter] = useState<BodyAreaFilter>('all');
+  const [assignEquipmentFilter, setAssignEquipmentFilter] = useState<EquipmentFilter>('all');
+  const [assignDrafts, setAssignDrafts] = useState<Record<string, SetsRepsDraft>>({});
+  const [assignmentDrafts, setAssignmentDrafts] = useState<Record<string, SetsRepsDraft>>({});
 
   const { data: patient } = usePatient(id);
   const { data: assignments = [] } = usePatientAssignments(id);
@@ -52,6 +67,7 @@ export function PatientDetailPage() {
   const { data: reminders = [] } = usePatientReminders(id);
   const { mutate: sendMessage, isPending: isSending } = useSendMessage();
   const { mutate: createAssignment } = useCreateAssignment();
+  const { mutate: updateAssignment, isPending: isUpdatingAssignment } = useUpdateAssignment();
   const { mutate: deleteAssignment, isPending: isDeletingAssignment } = useDeleteAssignment();
   const allowedAssignmentDays = getAllowedAssignmentDays(assignments);
 
@@ -61,6 +77,37 @@ export function PatientDetailPage() {
     }
   }, [allowedAssignmentDays.join(','), assignmentDay]);
 
+  useEffect(() => {
+    const next: Record<string, SetsRepsDraft> = {};
+    assignments.forEach((assignment) => {
+      const exercise = exercises.find((e) => e.id === assignment.exerciseId);
+      next[assignment.id] = {
+        sets: String(assignment.customSets ?? exercise?.defaultSets ?? 3),
+        reps: String(assignment.customReps ?? exercise?.defaultReps ?? 10),
+      };
+    });
+    setAssignmentDrafts(next);
+  }, [assignments, exercises]);
+
+  // Reminder display logic
+  const today = todayString();
+  const completedTodaySet = new Set(
+    completions.filter((c) => c.date === today).map((c) => c.assignmentId)
+  );
+  const completedEverSet = new Set(completions.map((c) => c.assignmentId));
+  const nowIsrael = new Date().toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Jerusalem',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).slice(0, 5);
+  // One-time reminders disappear once exercise done at any time; daily ones disappear only if done today.
+  const visibleReminders = reminders.filter((r) =>
+    r.repeatDaily === false
+      ? !completedEverSet.has(r.assignmentId)
+      : !completedTodaySet.has(r.assignmentId)
+  );
+
   // Weekly chart data
   const last7 = getLast7Days();
   const completionsByDate: Record<string, number> = {};
@@ -69,6 +116,51 @@ export function PatientDetailPage() {
     day: new Date(date + 'T00:00:00').toLocaleDateString('he-IL', { weekday: 'short' }),
     completed: completionsByDate[date] ?? 0,
   }));
+  const filteredAssignExercises = exercises.filter((exercise) =>
+    exerciseMatchesFilters(exercise, {
+      search: assignSearch,
+      difficulty: assignDifficultyFilter,
+      bodyArea: assignBodyAreaFilter,
+      equipment: assignEquipmentFilter,
+    })
+  );
+
+  function positiveInt(value: string | undefined, fallback: number): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+  }
+
+  function getAssignDraft(exerciseId: string): SetsRepsDraft {
+    const exercise = exercises.find((e) => e.id === exerciseId);
+    return assignDrafts[exerciseId] ?? {
+      sets: String(exercise?.defaultSets ?? 3),
+      reps: String(exercise?.defaultReps ?? 10),
+    };
+  }
+
+  function updateAssignDraft(exerciseId: string, patch: Partial<SetsRepsDraft>) {
+    const exercise = exercises.find((e) => e.id === exerciseId);
+    setAssignDrafts((prev) => ({
+      ...prev,
+      [exerciseId]: {
+        ...(prev[exerciseId] ?? {
+          sets: String(exercise?.defaultSets ?? 3),
+          reps: String(exercise?.defaultReps ?? 10),
+        }),
+        ...patch,
+      },
+    }));
+  }
+
+  function updateAssignmentDraft(assignmentId: string, patch: Partial<SetsRepsDraft>) {
+    setAssignmentDrafts((prev) => ({
+      ...prev,
+      [assignmentId]: {
+        ...(prev[assignmentId] ?? { sets: '3', reps: '10' }),
+        ...patch,
+      },
+    }));
+  }
 
   function handleSendMessage() {
     if (!id || !messageText.trim()) return;
@@ -78,16 +170,41 @@ export function PatientDetailPage() {
 
   function handleAssignExercise(exerciseId: string) {
     if (!id) return;
+    const exercise = exercises.find((e) => e.id === exerciseId);
+    const draft = getAssignDraft(exerciseId);
+    const customSets = positiveInt(draft.sets, exercise?.defaultSets ?? 3);
+    const customReps = positiveInt(draft.reps, exercise?.defaultReps ?? 10);
     const day = allowedAssignmentDays.includes(assignmentDay) ? assignmentDay : allowedAssignmentDays[0];
     const input: CreateAssignmentInput = {
       patientId: id,
       type: 'exercise',
       exerciseId,
+      customSets,
+      customReps,
       assignmentDay: day,
       startDate: todayString(),
     };
     createAssignment(input);
     setShowAssignModal(false);
+  }
+
+  function handleUpdateAssignmentSettings(assignment: AssignmentWithId) {
+    if (!id) return;
+    const exercise = exercises.find((e) => e.id === assignment.exerciseId);
+    const draft = assignmentDrafts[assignment.id];
+    const customSets = positiveInt(draft?.sets, exercise?.defaultSets ?? 3);
+    const customReps = positiveInt(draft?.reps, exercise?.defaultReps ?? 10);
+
+    updateAssignment(
+      {
+        assignmentId: assignment.id,
+        patientId: id,
+        data: { customSets, customReps },
+      },
+      {
+        onError: () => window.alert(t('errors.unknownError')),
+      }
+    );
   }
 
   function handleDeleteAssignment(assignmentId: string) {
@@ -199,31 +316,43 @@ export function PatientDetailPage() {
 
         {tab === 'assignments' && (
           <div className="space-y-3">
-            {reminders.length > 0 && (
+            {visibleReminders.length > 0 && (
               <div className="bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
                 <div className="flex items-center gap-2 mb-3">
                   <Bell className="w-5 h-5 text-amber-600" />
                   <h3 className="font-semibold text-gray-900">תזכורות מהמטופל</h3>
                 </div>
                 <div className="space-y-2">
-                  {reminders.map((r) => (
-                    <div
-                      key={r.id}
-                      className={cn(
-                        'flex items-center justify-between rounded-lg px-3 py-2 text-sm',
-                        r.enabled ? 'bg-amber-50 text-amber-900' : 'bg-gray-50 text-gray-500'
-                      )}
-                    >
-                      <span className="font-medium">{r.exerciseName}</span>
-                      <span dir="ltr">
-                        {r.enabled
-                          ? r.repeatDaily === false
-                            ? `${r.startDate ?? ''} ${r.time}`
-                            : `יומי מ-${r.startDate ?? '—'} ${r.time}`
-                          : 'מושבת'}
-                      </span>
-                    </div>
-                  ))}
+                  {visibleReminders.map((r) => {
+                    const isMissed = r.enabled && (r.startDate ?? '') <= today && r.time <= nowIsrael;
+                    return (
+                      <div
+                        key={r.id}
+                        className={cn(
+                          'flex items-center justify-between rounded-lg px-3 py-2 text-sm',
+                          !r.enabled
+                            ? 'bg-gray-50 text-gray-500'
+                            : isMissed
+                              ? 'bg-red-50 text-red-900 border border-red-200'
+                              : 'bg-amber-50 text-amber-900'
+                        )}
+                      >
+                        <span className="font-medium flex items-center gap-2">
+                          {r.exerciseName}
+                          {isMissed && (
+                            <span className="text-xs font-normal text-red-600">לא בוצע</span>
+                          )}
+                        </span>
+                        <span dir="ltr">
+                          {r.enabled
+                            ? r.repeatDaily === false
+                              ? `${r.startDate ?? ''} ${r.time}`
+                              : `יומי מ-${r.startDate ?? '—'} ${r.time}`
+                            : 'מושבת'}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -245,6 +374,10 @@ export function PatientDetailPage() {
                 {assignments.map((a) => {
                   const exercise = exercises.find((e) => e.id === a.exerciseId);
                   const day = getAssignmentDay(a);
+                  const draft = assignmentDrafts[a.id] ?? {
+                    sets: String(a.customSets ?? exercise?.defaultSets ?? 3),
+                    reps: String(a.customReps ?? exercise?.defaultReps ?? 10),
+                  };
                   return (
                     <div key={a.id} className="bg-white rounded-xl p-4 border border-gray-100 flex items-center justify-between">
                       <div>
@@ -258,6 +391,38 @@ export function PatientDetailPage() {
                           {a.customSets ?? exercise?.defaultSets} סטים × {a.customReps ?? exercise?.defaultReps} חזרות
                           {a.therapistNotes && ` · ${a.therapistNotes}`}
                         </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                            סטים
+                            <input
+                              type="number"
+                              min={1}
+                              value={draft.sets}
+                              onChange={(e) => updateAssignmentDraft(a.id, { sets: e.target.value })}
+                              className="w-16 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              dir="ltr"
+                            />
+                          </label>
+                          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                            חזרות בכל סט
+                            <input
+                              type="number"
+                              min={1}
+                              value={draft.reps}
+                              onChange={(e) => updateAssignmentDraft(a.id, { reps: e.target.value })}
+                              className="w-16 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              dir="ltr"
+                            />
+                          </label>
+                          <button
+                            onClick={() => handleUpdateAssignmentSettings(a)}
+                            disabled={isUpdatingAssignment}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium hover:bg-blue-100 disabled:opacity-50"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            עדכן
+                          </button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className={cn(
@@ -366,12 +531,12 @@ export function PatientDetailPage() {
       {/* Assign exercise modal */}
       {showAssignModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
               <h2 className="font-semibold text-gray-900">{t('assignments.assign')}</h2>
               <button onClick={() => setShowAssignModal(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
-            <div className="p-4 space-y-2">
+            <div className="p-4 space-y-3">
               <div className="mb-3">
                 <label className="block text-xs font-medium text-gray-600 mb-1">
                   {t('assignments.day')}
@@ -392,16 +557,108 @@ export function PatientDetailPage() {
                   {t('assignments.dayRule')}
                 </p>
               </div>
-              {exercises.map((ex) => (
-                <button
-                  key={ex.id}
-                  onClick={() => handleAssignExercise(ex.id)}
-                  className="w-full text-right px-4 py-3 rounded-lg hover:bg-blue-50 border border-gray-100 transition-colors"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="relative sm:col-span-2">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    value={assignSearch}
+                    onChange={(e) => setAssignSearch(e.target.value)}
+                    placeholder={t('assignments.searchExercise')}
+                    className="w-full pr-10 pl-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <select
+                  value={assignDifficultyFilter}
+                  onChange={(e) => setAssignDifficultyFilter(e.target.value as DifficultyFilter)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <p className="font-medium text-gray-900 text-sm">{ex.name}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{ex.category} · {ex.difficultyLevel}</p>
-                </button>
-              ))}
+                  <option value="all">{t('exercises.difficulty')}</option>
+                  {DIFFICULTY_LEVELS.map((difficulty) => (
+                    <option key={difficulty} value={difficulty}>{t(`exercises.difficulties.${difficulty}`)}</option>
+                  ))}
+                </select>
+                <select
+                  value={assignBodyAreaFilter}
+                  onChange={(e) => setAssignBodyAreaFilter(e.target.value as BodyAreaFilter)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">{t('exercises.bodyArea')}</option>
+                  {BODY_AREAS.map((area) => (
+                    <option key={area} value={area}>{t(`exercises.bodyAreaOptions.${area}`)}</option>
+                  ))}
+                </select>
+                <select
+                  value={assignEquipmentFilter}
+                  onChange={(e) => setAssignEquipmentFilter(e.target.value as EquipmentFilter)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:col-span-2"
+                >
+                  <option value="all">{t('exercises.equipment')}</option>
+                  <option value="with">{t('exercises.withEquipment')}</option>
+                  <option value="without">{t('exercises.withoutEquipment')}</option>
+                </select>
+              </div>
+              <p className="text-xs text-gray-400">{filteredAssignExercises.length} {t('assignments.matchingExercises')}</p>
+              {filteredAssignExercises.length === 0 ? (
+                <div className="text-center py-8 text-sm text-gray-500 border border-dashed border-gray-200 rounded-xl">
+                  {t('assignments.noMatchingExercises')}
+                </div>
+              ) : (
+                filteredAssignExercises.map((ex) => {
+                  const bodyAreas = getExerciseBodyAreas(ex);
+                  const draft = getAssignDraft(ex.id);
+                  return (
+                    <div
+                      key={ex.id}
+                      className="w-full text-right px-4 py-3 rounded-lg border border-gray-100 transition-colors"
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="font-medium text-gray-900 text-sm">{ex.name}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {t(`exercises.categories.${ex.category}`)} · {t(`exercises.difficulties.${ex.difficultyLevel}`)} · {exerciseRequiresEquipment(ex) ? t('exercises.withEquipment') : t('exercises.withoutEquipment')}
+                          </p>
+                          {bodyAreas.length > 0 && (
+                            <p className="text-xs text-gray-400 mt-1">
+                              {bodyAreas.map((area) => t(`exercises.bodyAreaOptions.${area}`)).join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                            סטים
+                            <input
+                              type="number"
+                              min={1}
+                              value={draft.sets}
+                              onChange={(e) => updateAssignDraft(ex.id, { sets: e.target.value })}
+                              className="w-16 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              dir="ltr"
+                            />
+                          </label>
+                          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                            חזרות
+                            <input
+                              type="number"
+                              min={1}
+                              value={draft.reps}
+                              onChange={(e) => updateAssignDraft(ex.id, { reps: e.target.value })}
+                              className="w-16 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              dir="ltr"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => handleAssignExercise(ex.id)}
+                            className="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700"
+                          >
+                            שייך
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

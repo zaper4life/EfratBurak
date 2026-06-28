@@ -47,6 +47,10 @@ interface Props {
   assignmentId: string;
   exerciseId: string;
   exerciseName: string;
+  kind?: 'exercise' | 'workout';
+  title?: string;
+  deleteMessage?: string;
+  hint?: string;
 }
 
 export function ExerciseReminderSection({
@@ -54,6 +58,10 @@ export function ExerciseReminderSection({
   assignmentId,
   exerciseId,
   exerciseName,
+  kind = 'exercise',
+  title = 'תזכורת לתרגיל',
+  deleteMessage = 'להסיר את התזכורת לתרגיל זה?',
+  hint = 'התראה תישלח לטלפון (דורש אישור התראות). המטפל רואה את התזכורת באתר.',
 }: Props) {
   const { data: saved, isLoading } = useExerciseReminder(patientId, assignmentId);
   const { mutate: saveReminder, isPending: isSaving } = useUpsertExerciseReminder();
@@ -98,6 +106,7 @@ export function ExerciseReminderSection({
         assignmentId,
         exerciseId,
         exerciseName,
+        kind,
         startDate,
         time,
         repeatDaily: true,
@@ -106,7 +115,7 @@ export function ExerciseReminderSection({
       {
         onSuccess: () => {
           setIsCreating(false);
-          Alert.alert('נשמר', `תזכורת יומית מ-${formatDisplayDate(startDate)} בשעה ${time}`);
+          Alert.alert('נשמר', `${title} מ-${formatDisplayDate(startDate)} בשעה ${time}`);
         },
         onError: (err: unknown) => {
           const msg = err instanceof Error ? err.message : 'לא ניתן לשמור';
@@ -117,7 +126,7 @@ export function ExerciseReminderSection({
   }
 
   function handleDelete() {
-    Alert.alert('מחיקת תזכורת', 'להסיר את התזכורת לתרגיל זה?', [
+    Alert.alert('מחיקת תזכורת', deleteMessage, [
       { text: 'ביטול', style: 'cancel' },
       {
         text: 'מחק',
@@ -149,7 +158,7 @@ export function ExerciseReminderSection({
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>תזכורת לתרגיל</Text>
+      <Text style={styles.title}>{title}</Text>
 
       {isCreating && (
         <>
@@ -215,7 +224,7 @@ export function ExerciseReminderSection({
       )}
 
       <Text style={styles.hint}>
-        התראה תישלח לטלפון (דורש אישור התראות). המטפל רואה את התזכורת באתר.
+        {hint}
       </Text>
     </View>
   );

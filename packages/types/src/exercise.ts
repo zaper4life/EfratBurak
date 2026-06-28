@@ -1,5 +1,20 @@
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 
+export type BodyArea =
+  | 'neck'
+  | 'shoulders'
+  | 'upperBack'
+  | 'lowerBack'
+  | 'chest'
+  | 'core'
+  | 'hips'
+  | 'knees'
+  | 'ankles'
+  | 'legs'
+  | 'arms'
+  | 'fullBody'
+  | 'other';
+
 export type ExerciseCategory =
   | 'strength'
   | 'flexibility'
@@ -20,6 +35,8 @@ export interface ExerciseDocument {
   description: string;
   category: ExerciseCategory;
   difficultyLevel: DifficultyLevel;
+  bodyAreas?: BodyArea[];
+  requiresEquipment?: boolean;
   videoUrl?: string;
   imageUrls: string[];
   muscleIllustrationUrl?: string;
@@ -49,6 +66,8 @@ export interface CreateExerciseInput {
   description: string;
   category: ExerciseCategory;
   difficultyLevel: DifficultyLevel;
+  bodyAreas?: BodyArea[];
+  requiresEquipment?: boolean;
   videoUrl?: string;
   imageUrls?: string[];
   muscleIllustrationUrl?: string;

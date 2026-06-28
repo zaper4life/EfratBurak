@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {
   collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, query, orderBy,
-  serverTimestamp,
+  serverTimestamp, getDocs, where,
 } from 'firebase/firestore';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '@/firebase';
@@ -71,6 +71,8 @@ export function useCreateExercise() {
     mutationFn: (data: CreateExerciseInput) =>
       addDoc(collection(db, COLLECTIONS.EXERCISES), {
         ...data,
+        bodyAreas: data.bodyAreas ?? [],
+        requiresEquipment: data.requiresEquipment ?? false,
         imageUrls: data.imageUrls ?? [],
         commonMistakes: data.commonMistakes ?? [],
         faq: data.faq ?? [],
@@ -95,6 +97,16 @@ export function useUpdateExercise() {
 
 export function useDeleteExercise() {
   return useMutation({
-    mutationFn: (id: string) => deleteDoc(doc(db, COLLECTIONS.EXERCISES, id)),
+    mutationFn: async (exerciseId: string) => {
+      const [assignmentsSnap, remindersSnap] = await Promise.all([
+        getDocs(query(collection(db, COLLECTIONS.ASSIGNMENTS), where('exerciseId', '==', exerciseId))),
+        getDocs(query(collection(db, COLLECTIONS.REMINDERS), where('exerciseId', '==', exerciseId))),
+      ]);
+      await Promise.all([
+        ...assignmentsSnap.docs.map((d) => deleteDoc(d.ref)),
+        ...remindersSnap.docs.map((d) => deleteDoc(d.ref)),
+      ]);
+      await deleteDoc(doc(db, COLLECTIONS.EXERCISES, exerciseId));
+    },
   });
 }

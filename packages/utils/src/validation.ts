@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BODY_AREAS, DIFFICULTY_LEVELS, EXERCISE_CATEGORIES } from './constants';
 
 export const createPatientSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
@@ -30,8 +31,10 @@ export const faqSchema = z.object({
 export const createExerciseSchema = z.object({
   name: z.string().min(2, 'Exercise name must be at least 2 characters'),
   description: z.string().min(10, 'Description must be at least 10 characters'),
-  category: z.enum(['strength', 'flexibility', 'balance', 'cardio', 'rehabilitation', 'posture', 'breathing', 'other']),
-  difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']),
+  category: z.enum(EXERCISE_CATEGORIES),
+  difficultyLevel: z.enum(DIFFICULTY_LEVELS),
+  bodyAreas: z.array(z.enum(BODY_AREAS)).default([]),
+  requiresEquipment: z.boolean().default(false),
   videoUrl: z.string().url().optional().or(z.literal('')),
   imageUrls: z.array(z.string().url()).default([]),
   muscleIllustrationUrl: z.string().url().optional().or(z.literal('')),

@@ -95,9 +95,30 @@ export function useDeactivateAssignment() {
   });
 }
 
+export function useUpdateAssignment() {
+  return useMutation({
+    mutationFn: ({
+      assignmentId,
+      data,
+    }: {
+      assignmentId: string;
+      patientId: string;
+      data: Partial<Pick<CreateAssignmentInput, 'customSets' | 'customReps' | 'customDurationSeconds' | 'customRestSeconds' | 'therapistNotes'>>;
+    }) =>
+      updateDoc(doc(db, COLLECTIONS.ASSIGNMENTS, assignmentId), {
+        ...data,
+        updatedAt: serverTimestamp(),
+      }),
+  });
+}
+
 export function useDeleteAssignment() {
   return useMutation({
-    mutationFn: ({ assignmentId }: { assignmentId: string; patientId: string }) =>
-      deleteDoc(doc(db, COLLECTIONS.ASSIGNMENTS, assignmentId)),
+    mutationFn: ({ assignmentId, patientId }: { assignmentId: string; patientId: string }) =>
+      Promise.all([
+        deleteDoc(doc(db, COLLECTIONS.ASSIGNMENTS, assignmentId)),
+        // Reminder doc ID mirrors the assignment; deleteDoc on a missing doc is a no-op.
+        deleteDoc(doc(db, COLLECTIONS.REMINDERS, `${patientId}_${assignmentId}`)),
+      ]),
   });
 }

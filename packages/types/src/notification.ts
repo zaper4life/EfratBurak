@@ -2,6 +2,7 @@ export type NotificationType =
   | 'new_exercise'
   | 'exercise_reminder'
   | 'patient_exercise_reminder'
+  | 'patient_workout_reminder'
   | 'new_message'
   | 'exercise_completed'
   | 'exercises_missed';

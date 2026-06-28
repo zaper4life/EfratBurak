@@ -10,15 +10,21 @@ import firestore from '@react-native-firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
 import { getAssignmentDayProgress, useMyAssignments } from '@/hooks/useAssignments';
-import { useMyCompletions, useWeeklyChartData } from '@/hooks/useCompletions';
-import { calculateStreak } from '@efrat/utils';
+import { useMarkAssignmentsComplete, useMyCompletions } from '@/hooks/useCompletions';
+import {
+  calculateStreak,
+  COLLECTIONS,
+  WORKOUT_REMINDER_ASSIGNMENT_ID,
+  WORKOUT_REMINDER_EXERCISE_ID,
+} from '@efrat/utils';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 import type { ExerciseWithId } from '@efrat/types';
-import { COLLECTIONS } from '@efrat/utils';
 import { queryClient } from '@/lib/queryClient';
 import { SafeScreen } from '@/components/SafeScreen';
 import { ExerciseMediaIcon } from '@/components/ExerciseMediaIcon';
+import { ExerciseReminderSection } from '@/components/ExerciseReminderSection';
+import { FitnessConfetti } from '@/components/FitnessConfetti';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -55,8 +61,10 @@ export function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { data: allAssignments = [] } = useMyAssignments(user?.uid);
   const { data: completions = [] } = useMyCompletions(user?.uid);
+  const { mutate: markWorkoutComplete, isPending: isCompletingWorkout } = useMarkAssignmentsComplete(user?.uid);
   const qc = useQueryClient();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [confettiKey, setConfettiKey] = useState(0);
 
   function handleLogoutPress() {
     Alert.alert(t('auth.logout'), t('auth.logoutConfirm'), [
@@ -113,6 +121,35 @@ export function HomeScreen() {
   });
 
   const completedCount = todayAssignments.filter((a) => completedAssignmentIds.has(a.id)).length;
+  const incompleteTodayAssignments = todayAssignments.filter((a) => a.exerciseId && !completedAssignmentIds.has(a.id));
+
+  function triggerConfetti() {
+    setConfettiKey((key) => key + 1);
+  }
+
+  function handleCompleteWorkout() {
+    if (incompleteTodayAssignments.length === 0) return;
+
+    Alert.alert('סיום אימון', 'לסמן את כל תרגילי היום כהושלמו?', [
+      { text: 'ביטול', style: 'cancel' },
+      {
+        text: 'כן, סיימתי',
+        onPress: () =>
+          markWorkoutComplete(
+            {
+              assignments: incompleteTodayAssignments.map((assignment) => ({
+                assignmentId: assignment.id,
+                exerciseId: assignment.exerciseId!,
+              })),
+            },
+            {
+              onSuccess: triggerConfetti,
+              onError: () => Alert.alert('שגיאה', t('errors.unknownError')),
+            }
+          ),
+      },
+    ]);
+  }
 
   return (
     <SafeScreen>
@@ -138,6 +175,44 @@ export function HomeScreen() {
                 <Text style={styles.statLabel}>{t('progress.streak')}</Text>
               </View>
             </View>
+            {user?.uid && (
+              <ExerciseReminderSection
+                patientId={user.uid}
+                assignmentId={WORKOUT_REMINDER_ASSIGNMENT_ID}
+                exerciseId={WORKOUT_REMINDER_EXERCISE_ID}
+                exerciseName="האימון היומי"
+                kind="workout"
+                title="תזכורת לאימון"
+                deleteMessage="להסיר את התזכורת לאימון?"
+                hint="התראה אחת לכל האימון. עדיין אפשר להשאיר תזכורת נפרדת לכל תרגיל במסך התרגיל."
+              />
+            )}
+            {todayAssignments.length > 0 && (
+              <TouchableOpacity
+                style={[
+                  styles.completeWorkoutBtn,
+                  incompleteTodayAssignments.length === 0 && styles.completeWorkoutBtnDone,
+                  isCompletingWorkout && styles.completeWorkoutBtnDisabled,
+                ]}
+                disabled={isCompletingWorkout || incompleteTodayAssignments.length === 0}
+                onPress={handleCompleteWorkout}
+              >
+                {isCompletingWorkout ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <>
+                    <Icon
+                      name={incompleteTodayAssignments.length === 0 ? 'check-all' : 'weight-lifter'}
+                      size={20}
+                      color="#fff"
+                    />
+                    <Text style={styles.completeWorkoutBtnText}>
+                      {incompleteTodayAssignments.length === 0 ? 'האימון הושלם' : 'סמן את כל האימון כהושלם'}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
             <Text style={styles.sectionTitle}>
               {t('home.todayExercises')}{currentAssignmentDay ? ` · Day ${currentAssignmentDay}` : ''}
             </Text>
@@ -179,6 +254,7 @@ export function HomeScreen() {
         }}
         contentContainerStyle={styles.list}
       />
+      <FitnessConfetti burstKey={confettiKey} />
     </SafeScreen>
   );
 }
@@ -211,6 +287,25 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 28, fontWeight: '700', color: '#111827' },
   statLabel: { fontSize: 12, color: '#6b7280', marginTop: 2, textAlign: 'center' },
+  completeWorkoutBtn: {
+    marginBottom: 18,
+    borderRadius: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    backgroundColor: '#16a34a',
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#16a34a',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  completeWorkoutBtnDone: { backgroundColor: '#22c55e' },
+  completeWorkoutBtnDisabled: { opacity: 0.7 },
+  completeWorkoutBtnText: { color: '#fff', fontWeight: '800', fontSize: 15, textAlign: 'center' },
   sectionTitle: { fontSize: 16, fontWeight: '600', color: '#111827', marginBottom: 12, textAlign: 'right' },
   exerciseCard: {
     backgroundColor: '#fff', borderRadius: 12, marginBottom: 10, padding: 16,

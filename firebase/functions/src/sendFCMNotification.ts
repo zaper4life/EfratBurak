@@ -20,6 +20,7 @@ export const sendFCMNotification = onCall({ invoker: 'public', cors: true }, asy
     throw new HttpsError('invalid-argument', parsed.error.message);
   }
 
-  await sendNotificationToUser(parsed.data);
+  const { recipientId, title, body, type, data } = parsed.data;
+  await sendNotificationToUser({ recipientId, title, body, type, data });
   return { success: true };
 });

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import firestore, { FirebaseFirestoreTypes, serverTimestamp } from '@react-native-firebase/firestore';
+import firestore, { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { COLLECTIONS, getLast7Days, toDateString } from '@efrat/utils';
 import type { CompletionWithId, DailyCompletionSummary } from '@efrat/types';
@@ -50,9 +50,40 @@ export function useMarkComplete(uid: string | undefined) {
         patientId: uid,
         assignmentId,
         exerciseId,
-        completedAt: serverTimestamp(),
+        completedAt: firestore.FieldValue.serverTimestamp(),
         date: today,
       });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['my_completions', uid] }),
+  });
+}
+
+export function useMarkAssignmentsComplete(uid: string | undefined) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      assignments,
+    }: {
+      assignments: { assignmentId: string; exerciseId: string }[];
+    }) => {
+      if (!uid) throw new Error('Not authenticated');
+      if (assignments.length === 0) return 0;
+
+      const today = toDateString(new Date());
+      const batch = firestore().batch();
+      assignments.forEach(({ assignmentId, exerciseId }) => {
+        const ref = firestore().collection(COLLECTIONS.COMPLETIONS).doc();
+        batch.set(ref, {
+          patientId: uid,
+          assignmentId,
+          exerciseId,
+          completedAt: firestore.FieldValue.serverTimestamp(),
+          date: today,
+        });
+      });
+      await batch.commit();
+      return assignments.length;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my_completions', uid] }),
   });

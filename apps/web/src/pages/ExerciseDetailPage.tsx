@@ -5,8 +5,14 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Upload, X, Plus, Trash2 } from 'lucide-react';
 import { useExercise, useCreateExercise, useUpdateExercise } from '@/hooks/useExercises';
-import { createExerciseSchema, type CreateExerciseInput } from '@efrat/utils';
-import type { ExerciseWithId } from '@efrat/types';
+import {
+  BODY_AREAS,
+  DIFFICULTY_LEVELS,
+  EXERCISE_CATEGORIES,
+  createExerciseSchema,
+  type CreateExerciseInput,
+} from '@efrat/utils';
+import type { BodyArea, ExerciseWithId } from '@efrat/types';
 import { uploadExerciseMedia } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +34,8 @@ const emptyExerciseValues: CreateExerciseInput = {
   description: '',
   category: 'other',
   difficultyLevel: 'beginner',
+  bodyAreas: [],
+  requiresEquipment: false,
   videoUrl: '',
   imageUrls: [],
   muscleIllustrationUrl: '',
@@ -51,6 +59,8 @@ function toExerciseFormValues(exercise: ExerciseWithId): CreateExerciseInput {
     description: exercise.description,
     category: exercise.category,
     difficultyLevel: exercise.difficultyLevel,
+    bodyAreas: exercise.bodyAreas ?? [],
+    requiresEquipment: exercise.requiresEquipment ?? false,
     videoUrl: exercise.videoUrl ?? '',
     imageUrls: exercise.imageUrls ?? [],
     muscleIllustrationUrl: exercise.muscleIllustrationUrl ?? '',
@@ -138,8 +148,18 @@ export function ExerciseDetailPage() {
     navigate('/exercises');
   }
 
+  function toggleBodyArea(area: BodyArea) {
+    const current = watch('bodyAreas') ?? [];
+    setValue(
+      'bodyAreas',
+      current.includes(area) ? current.filter((item) => item !== area) : [...current, area],
+      { shouldDirty: true, shouldValidate: true }
+    );
+  }
+
   const videoUrl = watch('videoUrl');
   const imageUrls = watch('imageUrls') ?? [];
+  const selectedBodyAreas = watch('bodyAreas') ?? [];
 
   return (
     <div className="space-y-5 max-w-3xl">
@@ -165,17 +185,49 @@ export function ExerciseDetailPage() {
           <div className="grid grid-cols-2 gap-4">
             <Field label={t('exercises.category')} error={errors.category?.message}>
               <select {...register('category')} className={inputClass}>
-                {['strength','flexibility','balance','cardio','rehabilitation','posture','breathing','other'].map((c) => (
+                {EXERCISE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{t(`exercises.categories.${c}`)}</option>
                 ))}
               </select>
             </Field>
             <Field label={t('exercises.difficulty')} error={errors.difficultyLevel?.message}>
               <select {...register('difficultyLevel')} className={inputClass}>
-                {['beginner','intermediate','advanced'].map((d) => (
+                {DIFFICULTY_LEVELS.map((d) => (
                   <option key={d} value={d}>{t(`exercises.difficulties.${d}`)}</option>
                 ))}
               </select>
+            </Field>
+          </div>
+          <div className="space-y-3">
+            <label className="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                {...register('requiresEquipment')}
+                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span>{t('exercises.requiresEquipment')}</span>
+            </label>
+            <Field label={t('exercises.bodyAreas')}>
+              <div className="flex flex-wrap gap-2">
+                {BODY_AREAS.map((area) => {
+                  const selected = selectedBodyAreas.includes(area);
+                  return (
+                    <button
+                      key={area}
+                      type="button"
+                      onClick={() => toggleBodyArea(area)}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors',
+                        selected
+                          ? 'border-blue-600 bg-blue-50 text-blue-700'
+                          : 'border-gray-200 text-gray-600 hover:border-blue-300 hover:bg-blue-50'
+                      )}
+                    >
+                      {t(`exercises.bodyAreaOptions.${area}`)}
+                    </button>
+                  );
+                })}
+              </div>
             </Field>
           </div>
           <div className="grid grid-cols-4 gap-4">

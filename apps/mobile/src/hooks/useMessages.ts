@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import firestore, { FirebaseFirestoreTypes, serverTimestamp } from '@react-native-firebase/firestore';
+import firestore, { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { COLLECTIONS } from '@efrat/utils';
 import type { MessageWithId } from '@efrat/types';
@@ -83,7 +83,7 @@ export function useSendMessage(uid: string | undefined) {
         senderId: uid,
         receiverId,
         text,
-        sentAt: serverTimestamp(),
+        sentAt: firestore.FieldValue.serverTimestamp(),
         readAt: null,
         senderRole: 'patient',
       });
@@ -100,6 +100,6 @@ export function useMarkRead() {
       firestore()
         .collection(COLLECTIONS.MESSAGES)
         .doc(messageId)
-        .update({ readAt: serverTimestamp() }),
+        .update({ readAt: firestore.FieldValue.serverTimestamp() }),
   });
 }

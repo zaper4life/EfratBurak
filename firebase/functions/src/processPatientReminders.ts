@@ -64,6 +64,7 @@ export const processPatientReminders = onSchedule(
         assignmentId,
         exerciseId,
         exerciseName,
+        kind = 'exercise',
         lastSentDate,
         startDate,
         repeatDaily = true,
@@ -74,6 +75,38 @@ export const processPatientReminders = onSchedule(
       const effectiveStart = (startDate as string | undefined) ?? dateStr;
       if (dateStr < effectiveStart) continue;
       if (repeatDaily === false && dateStr !== effectiveStart) continue;
+
+      if (kind === 'workout') {
+        const assignmentsSnap = await db
+          .collection('assignments')
+          .where('patientId', '==', patientId)
+          .get();
+
+        const hasWorkoutToday = assignmentsSnap.docs.some((doc) => {
+          const assignment = doc.data();
+          if (!assignment.isActive) return false;
+          if (assignment.endDate && assignment.endDate < dateStr) return false;
+          const scheduledDays = assignment.scheduledDays as string[] | undefined;
+          return !scheduledDays?.length || scheduledDays.includes(dayName);
+        });
+
+        if (!hasWorkoutToday) continue;
+
+        sends.push(async () => {
+          await sendNotificationToUser({
+            recipientId: patientId,
+            title: 'תזכורת לאימון',
+            body: 'הגיע הזמן לבצע את האימון שלך',
+            type: 'patient_workout_reminder',
+            data: { reminderId: reminderDoc.id },
+          });
+          await reminderDoc.ref.update({
+            lastSentDate: dateStr,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        });
+        continue;
+      }
 
       const assignmentSnap = await db.collection('assignments').doc(assignmentId).get();
       if (!assignmentSnap.exists) continue;

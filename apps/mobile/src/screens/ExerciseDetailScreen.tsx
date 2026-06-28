@@ -11,6 +11,7 @@ import { getAssignmentDayProgress, useMyAssignments } from '@/hooks/useAssignmen
 import { useMarkComplete, useMyCompletions } from '@/hooks/useCompletions';
 import { COLLECTIONS } from '@efrat/utils';
 import { ExerciseReminderSection } from '@/components/ExerciseReminderSection';
+import { FitnessConfetti } from '@/components/FitnessConfetti';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 import type { ExerciseWithId } from '@efrat/types';
@@ -91,9 +92,11 @@ export function ExerciseDetailScreen({ route }: Props) {
   const { data: completions = [] } = useMyCompletions(user?.uid);
   const { data: assignments = [] } = useMyAssignments(user?.uid);
   const { mutate: markComplete, isPending: isCompleting } = useMarkComplete(user?.uid);
+  const [confettiKey, setConfettiKey] = useState(0);
 
   const { completedAssignmentIds } = getAssignmentDayProgress(assignments, completions);
   const isCompleted = completedAssignmentIds.has(assignmentId);
+  const assignment = assignments.find((item) => item.id === assignmentId);
 
   if (isLoading) {
     return (
@@ -111,6 +114,9 @@ export function ExerciseDetailScreen({ route }: Props) {
     );
   }
 
+  const effectiveSets = assignment?.customSets ?? exercise.defaultSets;
+  const effectiveReps = assignment?.customReps ?? exercise.defaultReps;
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -127,8 +133,8 @@ export function ExerciseDetailScreen({ route }: Props) {
           {/* Sets / Reps */}
           <View style={styles.configRow}>
             {[
-              { label: 'סטים', value: exercise.defaultSets },
-              { label: 'חזרות', value: exercise.defaultReps },
+              { label: 'סטים', value: effectiveSets },
+              { label: 'חזרות', value: effectiveReps },
               ...(exercise.defaultDurationSeconds > 0 ? [{ label: 'שניות', value: exercise.defaultDurationSeconds }] : []),
               { label: 'מנוחה', value: `${exercise.defaultRestSeconds}″` },
             ].map((item) => (
@@ -203,13 +209,16 @@ export function ExerciseDetailScreen({ route }: Props) {
           style={[styles.completeBtn, isCompleted && styles.completeBtnDone]}
           disabled={isCompleted || isCompleting}
           onPress={() => {
-            Alert.alert('סימון כהושלם', 'האם השלמת את התרגיל?', [
-              { text: 'ביטול', style: 'cancel' },
+            markComplete(
+              { assignmentId, exerciseId },
               {
-                text: 'כן, הושלם!',
-                onPress: () => markComplete({ assignmentId, exerciseId }),
-              },
-            ]);
+                onSuccess: () => setConfettiKey((key) => key + 1),
+                onError: (err: unknown) => {
+                  const message = err instanceof Error ? err.message : 'לא ניתן לסמן כהושלם';
+                  Alert.alert('שגיאה', message);
+                },
+              }
+            );
           }}
         >
           {isCompleting ? (
@@ -221,6 +230,7 @@ export function ExerciseDetailScreen({ route }: Props) {
           )}
         </TouchableOpacity>
       </View>
+      <FitnessConfetti burstKey={confettiKey} />
     </View>
   );
 }

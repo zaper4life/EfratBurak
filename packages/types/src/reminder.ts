@@ -3,6 +3,7 @@ export interface ExerciseReminderDocument {
   assignmentId: string;
   exerciseId: string;
   exerciseName: string;
+  kind?: 'exercise' | 'workout';
   /** First date the reminder is active, YYYY-MM-DD (Asia/Jerusalem). */
   startDate: string;
   /** Time of day 24h "HH:mm" (rounded to 15-min slots for push delivery). */
@@ -25,6 +26,7 @@ export interface UpsertExerciseReminderInput {
   assignmentId: string;
   exerciseId: string;
   exerciseName: string;
+  kind?: 'exercise' | 'workout';
   startDate: string;
   time: string;
   repeatDaily?: boolean;
